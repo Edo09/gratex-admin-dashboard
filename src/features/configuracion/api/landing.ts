@@ -1,10 +1,17 @@
 import { API_BASE_URL } from "@/shared/api/client";
+import { authStorage } from "@/shared/api/storage";
 import type { CarouselItem, ServiceItem } from "../types";
 
 interface LandingResponse<T> {
   success: boolean;
   data?: T;
   error?: string;
+}
+
+/** The backend only accepts writes from a signed-in user with the `landing` module. */
+function sessionHeader(): Record<string, string> {
+  const token = authStorage.getToken();
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 /**
@@ -31,6 +38,7 @@ export const landingApi = {
 
     const res = await fetch(`${API_BASE_URL}/landing/${kind}`, {
       method: "POST",
+      headers: sessionHeader(),
       body: formData,
     });
     return res.json();
@@ -39,7 +47,7 @@ export const landingApi = {
   remove: async (kind: "carousel" | "services", id: number): Promise<LandingResponse<unknown>> => {
     const res = await fetch(`${API_BASE_URL}/landing/${kind}`, {
       method: "DELETE",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...sessionHeader() },
       body: JSON.stringify({ id }),
     });
     return res.json();
